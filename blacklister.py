@@ -494,19 +494,22 @@ if __name__ == "__main__":
             comment_selected_proofs(text, unsafe_proofs_matches, unsafe_comments)
             if args.post else comment_only_unsafe(text, unsafe_proofs_matches, unsafe_comments)
         )
-        # Post mode already retries every proof; keep metadata for future retries.
-        if filename.startswith("Ch14") and not args.post:
-            unsafe_commented_doc, restored_names = cleanup_blacklisted_proofs(
-                unsafe_commented_doc,
-                filename_without_ext,
-                theories_dir,
-            )
-            errors = [
-                error
-                for error in errors
-                if error[0] not in restored_names
-            ]
-        
+        # HACK: optimisation. The cleanup pass restored no proofs in the
+        # current Chapter 14 sources. Re-enable it if isolated checks start
+        # flagging proofs that compile in the full file.
+        # Post mode already retries every proof.
+        # if filename.startswith("Ch14") and not args.post:
+        #     unsafe_commented_doc, restored_names = cleanup_blacklisted_proofs(
+        #         unsafe_commented_doc,
+        #         filename_without_ext,
+        #         theories_dir,
+        #     )
+        #     errors = [
+        #         error
+        #         for error in errors
+        #         if error[0] not in restored_names
+        #     ]
+
         log_path = args.log_file or Path("logs") / f"{filename_without_ext}.logs"
         write_errors_log(filename, log_path, errors)
         if args.post:
