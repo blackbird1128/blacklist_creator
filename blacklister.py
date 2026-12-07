@@ -442,14 +442,21 @@ if __name__ == "__main__":
     filename_without_ext = filepath.with_suffix("").name
     filepath_parents =  list(filepath.parents)
     theories_dir = args.theories_dir or next(x for x in filepath_parents if x.name == "theories")
+    log_path = args.log_file or Path("logs") / f"{filename_without_ext}.logs"
     if Path.exists(filepath):
         text = Path.read_text(filepath)
 
         if args.post:
             try:
-                text = prepare_post_text(text)
+                restored_text = prepare_post_text(text)
             except ValueError as error:
                 parser.exit(1, f"{filepath}: {error}\n")
+            if restored_text != text and compile_text(restored_text, filename_without_ext, theories_dir):
+                write_errors_log(filename, log_path, [])
+                sys.stderr.write(f"Restored file compiles: {filepath}\n")
+                sys.stdout.write(restored_text)
+                sys.exit(0)
+            text = restored_text
         proofs = extract_post_proofs(text) if args.post else extract_proofs(text)
         total_proofs = len(proofs)
         proof_results: list[tuple[bool, Proof, tuple[str, Proof, str] | None] | None] = [None] * total_proofs
@@ -510,7 +517,6 @@ if __name__ == "__main__":
         #         if error[0] not in restored_names
         #     ]
 
-        log_path = args.log_file or Path("logs") / f"{filename_without_ext}.logs"
         write_errors_log(filename, log_path, errors)
         if args.post:
             sys.stdout.write(unsafe_commented_doc)

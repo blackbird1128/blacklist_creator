@@ -26,13 +26,16 @@ post_blacklist.logs: post_project_sorted_files.txt
 	find post_logs -type f -name '*.logs' -delete; \
 	while IFS= read -r rel; do \
 		file="$(POST_CONSTRUCTIVISATION_DIR)/$$rel"; \
-		if grep -qF 'blacklister-original-terminator:' "$$file"; then \
-			tmp="$$file.blacklist"; \
-			printf 'Post blacklisting %s\n' "$$file"; \
-			python3 blacklister.py --post --theories-dir "$(POST_CONS_THEORIES_DIR)" \
-				--workers "$${NUM_CORES:-5}" --log-file "post_logs/$${rel%.v}.logs" "$$file" > "$$tmp"; \
-			mv "$$tmp" "$$file"; \
+		if ! grep -qF 'blacklister-original-terminator:' "$$file" && \
+			rocq c -Q "$(POST_CONS_THEORIES_DIR)" GeoCoq -w -ambiguous-paths -w notation-overridden "$$file" > /dev/null 2>&1; then \
+			printf 'Already compiles, skipping post blacklist for %s\n' "$$file"; \
+			continue; \
 		fi; \
+		tmp="$$file.blacklist"; \
+		printf 'Post blacklisting %s\n' "$$file"; \
+		python3 blacklister.py --post --theories-dir "$(POST_CONS_THEORIES_DIR)" \
+			--workers "$${NUM_CORES:-5}" --log-file "post_logs/$${rel%.v}.logs" "$$file" > "$$tmp"; \
+		mv "$$tmp" "$$file"; \
 		rocq c -Q "$(POST_CONS_THEORIES_DIR)" GeoCoq -w -ambiguous-paths -w notation-overridden "$$file"; \
 	done < "$<"; \
 	find post_logs -type f -name '*.logs' -exec cat {} + > "$@.tmp"; \
