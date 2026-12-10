@@ -5,6 +5,8 @@ CONS_THEORIES_DIR ?= $(CONSTRUCTIVISATION_DIR)/theories
 POST_CONSTRUCTIVISATION_DIR ?= ../post_constructivisation_result/
 POST_CONS_THEORIES_DIR ?= $(POST_CONSTRUCTIVISATION_DIR)/theories
 
+NUM_CORES ?= $(shell cores=$$(nproc); echo $$((cores > 1 ? cores - 1 : 1)))
+
 constructivisation_in.txt: constructivisation_pairs.txt
 	cut -d " " -f 1 $< > $@
 
@@ -34,7 +36,7 @@ post_blacklist.logs: post_project_sorted_files.txt
 		tmp="$$file.blacklist"; \
 		printf 'Post blacklisting %s\n' "$$file"; \
 		python3 blacklister.py --post --theories-dir "$(POST_CONS_THEORIES_DIR)" \
-			--workers "$${NUM_CORES:-5}" --log-file "post_logs/$${rel%.v}.logs" "$$file" > "$$tmp"; \
+			--workers "$(NUM_CORES)" --log-file "post_logs/$${rel%.v}.logs" "$$file" > "$$tmp"; \
 		mv "$$tmp" "$$file"; \
 		rocq c -Q "$(POST_CONS_THEORIES_DIR)" GeoCoq -w -ambiguous-paths -w notation-overridden "$$file"; \
 	done < "$<"; \
@@ -53,7 +55,7 @@ blacklist.logs: project_sorted_files.txt
 			printf 'Already compiles, skipping blacklist for %s\n' "$$file"; \
 			continue; \
 		fi; \
-		python3 blacklister.py --theories-dir "$(CONS_THEORIES_DIR)" --workers 5 "$$file" > "$$tmp"; \
+		python3 blacklister.py --theories-dir "$(CONS_THEORIES_DIR)" --workers "$(NUM_CORES)" "$$file" > "$$tmp"; \
 		mv "$$tmp" "$$file"; \
 		if ! rocq c -Q $(CONS_THEORIES_DIR) GeoCoq -w -ambiguous-paths -w notation-overridden "$$file" > /dev/null; then \
 			printf 'rocq failed on %s\n' "$$file" >&2; \
